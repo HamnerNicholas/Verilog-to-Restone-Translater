@@ -1,0 +1,37 @@
+{
+    "name": "AND_01",
+    "cell_type": "$_AND_",
+
+    "pins": {
+        "A": {
+            "direction": "input",
+            "position": [5, 1, 0],
+            "facing": "east"
+        },
+        "B": {
+            "direction": "input",
+            "position": [5, 1, 2],
+            "facing": "east"
+        },
+        "Y": {
+            "direction": "output",
+            "position": [0, 1, 1],
+            "facing": "west"
+        }
+    },
+
+    "timing": [
+        {
+            "input_pin": "A",
+            "output_pin": "Y",
+            "delay_ticks": 4
+        },
+        {
+            "input_pin": "B",
+            "output_pin": "Y",
+            "delay_ticks": 4
+        }
+    ],
+
+    "keepout": []
+}

@@ -1,0 +1,27 @@
+{
+    "name": "NOT_01",
+    "cell_type": "$_NOT_",
+
+    "pins": {
+        "A": {
+            "direction": "input",
+            "position": [3, 1, 0],
+            "facing": "east"
+        },
+        "Y": {
+            "direction": "output",
+            "position": [0, 1, 0],
+            "facing": "west"
+        }
+    },
+
+    "timing": [
+        {
+            "input_pin": "A",
+            "output_pin": "Y",
+            "delay_ticks": 3
+        }
+    ],
+
+    "keepout": []
+}

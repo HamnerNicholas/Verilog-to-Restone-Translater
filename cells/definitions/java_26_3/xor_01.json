@@ -1,0 +1,399 @@
+{
+    "name": "XOR_01",
+    "cell_type": "$_XOR_",
+    "dimensions": [
+        7,
+        3,
+        3
+    ],
+    "pins": {
+        "A": {
+            "direction": "input",
+            "position": [
+                6,
+                1,
+                0
+            ],
+            "facing": "east"
+        },
+        "B": {
+            "direction": "input",
+            "position": [
+                6,
+                1,
+                2
+            ],
+            "facing": "east"
+        },
+        "Y": {
+            "direction": "output",
+            "position": [
+                0,
+                1,
+                1
+            ],
+            "facing": "west"
+        }
+    },
+    "timing": [
+        {
+            "input_pin": "A",
+            "output_pin": "Y",
+            "delay_ticks": 5
+        },
+        {
+            "input_pin": "B",
+            "output_pin": "Y",
+            "delay_ticks": 5
+        }
+    ],
+    "blocks": [
+        {
+            "position": [
+                0,
+                0,
+                1
+            ],
+            "block_type": "minecraft:stone",
+            "properties": {}
+        },
+        {
+            "position": [
+                1,
+                0,
+                1
+            ],
+            "block_type": "minecraft:stone",
+            "properties": {}
+        },
+        {
+            "position": [
+                3,
+                0,
+                0
+            ],
+            "block_type": "minecraft:stone",
+            "properties": {}
+        },
+        {
+            "position": [
+                3,
+                0,
+                2
+            ],
+            "block_type": "minecraft:stone",
+            "properties": {}
+        },
+        {
+            "position": [
+                4,
+                0,
+                2
+            ],
+            "block_type": "minecraft:stone",
+            "properties": {}
+        },
+        {
+            "position": [
+                6,
+                0,
+                0
+            ],
+            "block_type": "minecraft:stone",
+            "properties": {}
+        },
+        {
+            "position": [
+                6,
+                0,
+                2
+            ],
+            "block_type": "minecraft:stone",
+            "properties": {}
+        },
+        {
+            "position": [
+                2,
+                1,
+                0
+            ],
+            "block_type": "minecraft:stone",
+            "properties": {}
+        },
+        {
+            "position": [
+                2,
+                1,
+                2
+            ],
+            "block_type": "minecraft:stone",
+            "properties": {}
+        },
+        {
+            "position": [
+                4,
+                1,
+                1
+            ],
+            "block_type": "minecraft:stone",
+            "properties": {}
+        },
+        {
+            "position": [
+                5,
+                1,
+                0
+            ],
+            "block_type": "minecraft:stone",
+            "properties": {}
+        },
+        {
+            "position": [
+                5,
+                1,
+                1
+            ],
+            "block_type": "minecraft:stone",
+            "properties": {}
+        },
+        {
+            "position": [
+                5,
+                1,
+                2
+            ],
+            "block_type": "minecraft:stone",
+            "properties": {}
+        },
+        {
+            "position": [
+                0,
+                1,
+                1
+            ],
+            "block_type": "minecraft:repeater",
+            "properties": {
+                "delay": "1",
+                "powered": "false",
+                "facing": "east",
+                "locked": "false"
+            }
+        },
+        {
+            "position": [
+                1,
+                1,
+                0
+            ],
+            "block_type": "minecraft:redstone_wall_torch",
+            "properties": {
+                "lit": "false",
+                "facing": "west"
+            }
+        },
+        {
+            "position": [
+                1,
+                1,
+                1
+            ],
+            "block_type": "minecraft:redstone_wire",
+            "properties": {
+                "east": "none",
+                "south": "side",
+                "north": "side",
+                "west": "side",
+                "power": "0"
+            }
+        },
+        {
+            "position": [
+                1,
+                1,
+                2
+            ],
+            "block_type": "minecraft:redstone_wall_torch",
+            "properties": {
+                "lit": "false",
+                "facing": "west"
+            }
+        },
+        {
+            "position": [
+                3,
+                1,
+                0
+            ],
+            "block_type": "minecraft:redstone_wire",
+            "properties": {
+                "east": "side",
+                "south": "side",
+                "north": "none",
+                "west": "up",
+                "power": "15"
+            }
+        },
+        {
+            "position": [
+                3,
+                1,
+                1
+            ],
+            "block_type": "minecraft:redstone_wall_torch",
+            "properties": {
+                "lit": "false",
+                "facing": "west"
+            }
+        },
+        {
+            "position": [
+                3,
+                1,
+                2
+            ],
+            "block_type": "minecraft:redstone_wire",
+            "properties": {
+                "east": "side",
+                "south": "none",
+                "north": "side",
+                "west": "up",
+                "power": "15"
+            }
+        },
+        {
+            "position": [
+                4,
+                1,
+                0
+            ],
+            "block_type": "minecraft:redstone_wall_torch",
+            "properties": {
+                "lit": "true",
+                "facing": "west"
+            }
+        },
+        {
+            "position": [
+                4,
+                1,
+                2
+            ],
+            "block_type": "minecraft:redstone_wall_torch",
+            "properties": {
+                "lit": "true",
+                "facing": "west"
+            }
+        },
+        {
+            "position": [
+                6,
+                1,
+                0
+            ],
+            "block_type": "minecraft:repeater",
+            "properties": {
+                "delay": "1",
+                "powered": "false",
+                "facing": "east",
+                "locked": "false"
+            }
+        },
+        {
+            "position": [
+                6,
+                1,
+                2
+            ],
+            "block_type": "minecraft:repeater",
+            "properties": {
+                "delay": "1",
+                "powered": "false",
+                "facing": "east",
+                "locked": "false"
+            }
+        },
+        {
+            "position": [
+                2,
+                2,
+                0
+            ],
+            "block_type": "minecraft:redstone_wire",
+            "properties": {
+                "east": "side",
+                "south": "none",
+                "north": "none",
+                "west": "side",
+                "power": "14"
+            }
+        },
+        {
+            "position": [
+                2,
+                2,
+                2
+            ],
+            "block_type": "minecraft:redstone_wire",
+            "properties": {
+                "east": "side",
+                "south": "none",
+                "north": "none",
+                "west": "side",
+                "power": "14"
+            }
+        },
+        {
+            "position": [
+                4,
+                2,
+                1
+            ],
+            "block_type": "minecraft:redstone_wire",
+            "properties": {
+                "east": "side",
+                "south": "none",
+                "north": "none",
+                "west": "side",
+                "power": "14"
+            }
+        },
+        {
+            "position": [
+                5,
+                2,
+                0
+            ],
+            "block_type": "minecraft:redstone_torch",
+            "properties": {
+                "lit": "true"
+            }
+        },
+        {
+            "position": [
+                5,
+                2,
+                1
+            ],
+            "block_type": "minecraft:redstone_wire",
+            "properties": {
+                "east": "none",
+                "south": "side",
+                "north": "side",
+                "west": "side",
+                "power": "15"
+            }
+        },
+        {
+            "position": [
+                5,
+                2,
+                2
+            ],
+            "block_type": "minecraft:redstone_torch",
+            "properties": {
+                "lit": "true"
+            }
+        }
+    ],
+    "keepout": []
+}

@@ -1,0 +1,115 @@
+{
+    "name": "NOT_01",
+    "cell_type": "$_NOT_",
+    "dimensions": [
+        4,
+        2,
+        1
+    ],
+    "pins": {
+        "A": {
+            "direction": "input",
+            "position": [
+                3,
+                1,
+                0
+            ],
+            "facing": "east"
+        },
+        "Y": {
+            "direction": "output",
+            "position": [
+                0,
+                1,
+                0
+            ],
+            "facing": "west"
+        }
+    },
+    "timing": [
+        {
+            "input_pin": "A",
+            "output_pin": "Y",
+            "delay_ticks": 3
+        }
+    ],
+    "blocks": [
+        {
+            "position": [
+                0,
+                0,
+                0
+            ],
+            "block_type": "minecraft:stone",
+            "properties": {}
+        },
+        {
+            "position": [
+                1,
+                0,
+                0
+            ],
+            "block_type": "minecraft:stone",
+            "properties": {}
+        },
+        {
+            "position": [
+                3,
+                0,
+                0
+            ],
+            "block_type": "minecraft:stone",
+            "properties": {}
+        },
+        {
+            "position": [
+                2,
+                1,
+                0
+            ],
+            "block_type": "minecraft:stone",
+            "properties": {}
+        },
+        {
+            "position": [
+                0,
+                1,
+                0
+            ],
+            "block_type": "minecraft:repeater",
+            "properties": {
+                "delay": "1",
+                "powered": "true",
+                "facing": "east",
+                "locked": "false"
+            }
+        },
+        {
+            "position": [
+                1,
+                1,
+                0
+            ],
+            "block_type": "minecraft:redstone_wall_torch",
+            "properties": {
+                "lit": "true",
+                "facing": "west"
+            }
+        },
+        {
+            "position": [
+                3,
+                1,
+                0
+            ],
+            "block_type": "minecraft:repeater",
+            "properties": {
+                "delay": "1",
+                "powered": "false",
+                "facing": "east",
+                "locked": "false"
+            }
+        }
+    ],
+    "keepout": []
+}
