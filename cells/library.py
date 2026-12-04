@@ -6,7 +6,8 @@ from .cell import (
     Block,
     CellPin,
     CellTiming,
-    StandardCell
+    StandardCell,
+    SequentialInfo
 )
 
 
@@ -75,6 +76,16 @@ class CellLibrary:
             for arc in data.get("timing", [])
         ]
 
+        sequential_data = data.get("sequential")
+
+        sequential = None
+
+        if sequential_data is not None:
+
+            sequential = SequentialInfo(
+                **sequential_data
+            )
+
         return StandardCell(
             name=data["name"],
             cell_type=data["cell_type"],
@@ -85,7 +96,8 @@ class CellLibrary:
             keepout=[
                 tuple(position)
                 for position in data.get("keepout", [])
-            ]
+            ],
+            sequential=sequential
         )
 
     def register(self, cell: StandardCell):

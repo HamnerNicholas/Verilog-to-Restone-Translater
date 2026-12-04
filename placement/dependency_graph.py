@@ -28,8 +28,6 @@ def build_dependency_graph(
 
         for driver in net.drivers:
 
-            # External inputs do not represent
-            # internal cell dependencies.
             if driver.is_external:
                 continue
 
@@ -37,15 +35,28 @@ def build_dependency_graph(
 
             for sink in net.sinks:
 
-                # External outputs do not represent
-                # internal cell dependencies.
                 if sink.is_external:
                     continue
 
                 destination = sink.owner
 
-                predecessors[destination].add(source)
-                successors[source].add(destination)
+                # Sequential cells terminate
+                # combinational dependency paths.
+                destination_cell = (
+                    mapped.cells[destination]
+                    .physical_cell
+                )
+
+                if destination_cell.is_sequential:
+                    continue
+
+                predecessors[destination].add(
+                    source
+                )
+
+                successors[source].add(
+                    destination
+                )
 
     return DependencyGraph(
         predecessors=predecessors,

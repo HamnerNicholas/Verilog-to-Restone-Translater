@@ -29,6 +29,22 @@ class CellTiming:
     output_pin: str
     delay_ticks: int
 
+@dataclass
+class SequentialInfo:
+
+    clock_pin: str
+    data_pin: str
+    output_pin: str
+
+    clock_edge: str = "rising"
+
+    clock_to_q_ticks: int | None = None
+
+    setup_ticks: int | None = None
+    hold_ticks: int | None = None
+
+    min_high_ticks: int | None = None
+    min_low_ticks: int | None = None
 
 @dataclass
 class StandardCell:
@@ -46,3 +62,10 @@ class StandardCell:
     keepout: list[Position] = field(
         default_factory=list
     )
+
+    sequential: SequentialInfo | None = None
+
+    @property
+    def is_sequential(self) -> bool:
+
+        return self.sequential is not None

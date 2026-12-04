@@ -1,0 +1,310 @@
+{
+    "name": "DFF_01",
+    "cell_type": "$_DFF_P_",
+    "dimensions": [
+        6,
+        2,
+        3
+    ],
+    "pins": {
+        "D": {
+            "direction": "input",
+            "position": [
+                5,
+                1,
+                2
+            ],
+            "facing": "east"
+        },
+        "C": {
+            "direction": "input",
+            "position": [
+                5,
+                1,
+                0
+            ],
+            "facing": "east"
+        },
+        "Q": {
+            "direction": "output",
+            "position": [
+                0,
+                1,
+                2
+            ],
+            "facing": "west"
+        }
+    },
+    "timing": [],
+    "sequential": {
+        "clock_pin": "C",
+        "data_pin": "D",
+        "output_pin": "Q",
+        "clock_edge": "rising",
+        "clock_to_q_ticks": null,
+        "setup_ticks": null,
+        "hold_ticks": null,
+        "min_high_ticks": null,
+        "min_low_ticks": null
+    },
+    "blocks": [
+        {
+            "position": [
+                0,
+                0,
+                2
+            ],
+            "block_type": "minecraft:stone",
+            "properties": {}
+        },
+        {
+            "position": [
+                1,
+                0,
+                2
+            ],
+            "block_type": "minecraft:stone",
+            "properties": {}
+        },
+        {
+            "position": [
+                2,
+                0,
+                0
+            ],
+            "block_type": "minecraft:stone",
+            "properties": {}
+        },
+        {
+            "position": [
+                2,
+                0,
+                1
+            ],
+            "block_type": "minecraft:stone",
+            "properties": {}
+        },
+        {
+            "position": [
+                2,
+                0,
+                2
+            ],
+            "block_type": "minecraft:stone",
+            "properties": {}
+        },
+        {
+            "position": [
+                3,
+                0,
+                0
+            ],
+            "block_type": "minecraft:stone",
+            "properties": {}
+        },
+        {
+            "position": [
+                3,
+                0,
+                1
+            ],
+            "block_type": "minecraft:stone",
+            "properties": {}
+        },
+        {
+            "position": [
+                3,
+                0,
+                2
+            ],
+            "block_type": "minecraft:stone",
+            "properties": {}
+        },
+        {
+            "position": [
+                4,
+                0,
+                0
+            ],
+            "block_type": "minecraft:stone",
+            "properties": {}
+        },
+        {
+            "position": [
+                5,
+                0,
+                0
+            ],
+            "block_type": "minecraft:stone",
+            "properties": {}
+        },
+        {
+            "position": [
+                5,
+                0,
+                2
+            ],
+            "block_type": "minecraft:stone",
+            "properties": {}
+        },
+        {
+            "position": [
+                3,
+                1,
+                0
+            ],
+            "block_type": "minecraft:stone",
+            "properties": {}
+        },
+        {
+            "position": [
+                4,
+                1,
+                2
+            ],
+            "block_type": "minecraft:stone",
+            "properties": {}
+        },
+        {
+            "position": [
+                0,
+                1,
+                2
+            ],
+            "block_type": "minecraft:repeater",
+            "properties": {
+                "delay": "1",
+                "powered": "false",
+                "facing": "east",
+                "locked": "false"
+            }
+        },
+        {
+            "position": [
+                1,
+                1,
+                2
+            ],
+            "block_type": "minecraft:redstone_wire",
+            "properties": {
+                "east": "side",
+                "south": "none",
+                "north": "none",
+                "west": "side",
+                "power": "0"
+            }
+        },
+        {
+            "position": [
+                2,
+                1,
+                0
+            ],
+            "block_type": "minecraft:redstone_wall_torch",
+            "properties": {
+                "lit": "true",
+                "facing": "west"
+            }
+        },
+        {
+            "position": [
+                2,
+                1,
+                1
+            ],
+            "block_type": "minecraft:repeater",
+            "properties": {
+                "delay": "1",
+                "powered": "true",
+                "facing": "north",
+                "locked": "false"
+            }
+        },
+        {
+            "position": [
+                2,
+                1,
+                2
+            ],
+            "block_type": "minecraft:repeater",
+            "properties": {
+                "delay": "1",
+                "powered": "false",
+                "facing": "east",
+                "locked": "true"
+            }
+        },
+        {
+            "position": [
+                3,
+                1,
+                1
+            ],
+            "block_type": "minecraft:repeater",
+            "properties": {
+                "delay": "1",
+                "powered": "false",
+                "facing": "north",
+                "locked": "false"
+            }
+        },
+        {
+            "position": [
+                3,
+                1,
+                2
+            ],
+            "block_type": "minecraft:repeater",
+            "properties": {
+                "delay": "1",
+                "powered": "false",
+                "facing": "east",
+                "locked": "false"
+            }
+        },
+        {
+            "position": [
+                4,
+                1,
+                0
+            ],
+            "block_type": "minecraft:redstone_wire",
+            "properties": {
+                "east": "side",
+                "south": "none",
+                "north": "none",
+                "west": "side",
+                "power": "0"
+            }
+        },
+        {
+            "position": [
+                5,
+                1,
+                0
+            ],
+            "block_type": "minecraft:repeater",
+            "properties": {
+                "delay": "1",
+                "powered": "false",
+                "facing": "east",
+                "locked": "false"
+            }
+        },
+        {
+            "position": [
+                5,
+                1,
+                2
+            ],
+            "block_type": "minecraft:repeater",
+            "properties": {
+                "delay": "1",
+                "powered": "false",
+                "facing": "east",
+                "locked": "false"
+            }
+        }
+    ],
+    "keepout": []
+}
