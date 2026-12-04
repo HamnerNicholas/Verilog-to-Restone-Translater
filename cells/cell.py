@@ -12,6 +12,8 @@ class Block:
         default_factory=dict
     )
 
+    nbt: dict | None = None
+
 
 @dataclass
 class CellPin:

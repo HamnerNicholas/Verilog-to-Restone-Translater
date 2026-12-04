@@ -68,15 +68,24 @@ def export_structure(
             state_index = palette_lookup[state_key]
 
         # Register block position.
-        blocks.append(
-            Compound({
-                "pos": List[Int]([
-                    Int(value)
-                    for value in position
-                ]),
-                "state": Int(state_index)
-            })
-        )
+        entry = Compound({
+
+            "pos": List[Int]([
+                Int(value)
+                for value in position
+            ]),
+
+            "state": Int(state_index)
+        })
+
+        # Include optional block entity data.
+        if block.nbt is not None:
+
+            entry["nbt"] = Compound(
+                block.nbt
+            )
+
+        blocks.append(entry)
 
     # Assemble the Minecraft structure.
     structure = File({

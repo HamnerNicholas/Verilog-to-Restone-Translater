@@ -5,49 +5,31 @@ module full_adder (
     output wire sum,
     output wire cout
 );
-
-    wire ab_xor;
-    wire ab_and;
-    wire cin_and;
-
-    assign ab_xor  = a ^ b;
-    assign ab_and  = a & b;
-    assign cin_and = ab_xor & cin;
-
-    assign sum  = ab_xor ^ cin;
-    assign cout = ab_and | cin_and;
-
+    assign sum  = a ^ b ^ cin;
+    assign cout = (a & b) | (cin & (a ^ b));
 endmodule
 
-
 module adder_16bit (
-    input  wire [15:0] a,
-    input  wire [15:0] b,
-    input  wire        cin,
-
-    output wire [15:0] sum,
-    output wire        cout
+    input  wire [7:0] a,
+    input  wire [7:0] b,
+    input  wire       cin,
+    output wire [7:0] sum,
+    output wire       cout
 );
-
-    wire [16:0] carry;
-
-    assign carry[0] = cin;
-    assign cout = carry[16];
+    wire [8:0] c;
+    assign c[0] = cin;
+    assign cout = c[8];
 
     genvar i;
-
     generate
-        for (i = 0; i < 16; i = i + 1) begin : ADDER
-
-            full_adder FA (
+        for (i = 0; i < 8; i = i + 1) begin : fa_stage
+            full_adder fa (
                 .a    (a[i]),
                 .b    (b[i]),
-                .cin  (carry[i]),
+                .cin  (c[i]),
                 .sum  (sum[i]),
-                .cout (carry[i+1])
+                .cout (c[i+1])
             );
-
         end
     endgenerate
-
 endmodule

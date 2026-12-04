@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 
-BitID = int | str
+type BitID = int | str
 
 
 @dataclass

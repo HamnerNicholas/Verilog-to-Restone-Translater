@@ -18,9 +18,37 @@ class PlacementSettings:
     cell_spacing: int = 3
     margin: int = 4
 
+def validate_stage_order(
+    original: dict[int, list[str]],
+    candidate: dict[int, list[str]]
+):
+
+    if set(original) != set(candidate):
+
+        raise ValueError(
+            "Candidate contains incorrect stages."
+        )
+
+    for stage, names in original.items():
+
+        proposed = candidate[stage]
+
+        if len(proposed) != len(names):
+
+            raise ValueError(
+                f"Incorrect cell count in stage {stage}"
+            )
+
+        if set(proposed) != set(names):
+
+            raise ValueError(
+                f"Incorrect cells in stage {stage}"
+            )
+
 def place_netlist(
     mapped: MappedNetlist,
-    settings: PlacementSettings | None = None
+    settings: PlacementSettings | None = None,
+    stage_order: dict[int, list[str]] | None = None
 ) -> PlacedNetlist:
 
     if settings is None:
@@ -44,6 +72,19 @@ def place_netlist(
     stages = assign_stages(graph)
 
     groups = group_by_stage(stages)
+
+    # Apply custom stage ordering if provided.
+    if stage_order is not None:
+
+        validate_stage_order(
+            groups,
+            stage_order
+        )
+
+        groups = {
+            stage: names.copy()
+            for stage, names in stage_order.items()
+        }
 
     # Begin at the western boundary.
     x_cursor = settings.margin
