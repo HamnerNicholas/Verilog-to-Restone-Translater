@@ -2,6 +2,7 @@ import argparse
 import time
 
 from pathlib import Path
+from copy import deepcopy
 
 from synthesis.yosys_interface import synthesize
 
@@ -15,7 +16,6 @@ from cells.library import CellLibrary
 from mapping.technology_mapper import map_netlist
 
 from placement.placer import (
-    PlacementSettings,
     place_netlist,
     validate_placement
 )
@@ -24,17 +24,22 @@ from placement.connectivity.io_placer import (
     optimize_io_placement
 )
 
+from placement.connectivity.placer import (
+    place_netlist_connectivity
+)
+
+from placement.cache import (
+    load_placement,
+    save_placement
+)
+
 from physical.assembler import assemble_layout
+from physical.io_placer import place_io
+from physical.io_labels import add_io_labels
 
 from export.structure_exporter import export_structure
 
-from copy import deepcopy
-
-from physical.io_placer import place_io
-
 from routing.global_router import route_all_nets
-
-from routing.three_d.settings import Routing3DSettings
 
 from routing.three_d.volume import expand_routing_volume
 
@@ -50,16 +55,11 @@ from routing.validation import validate_routing
 
 from routing.iterative_router import iterative_route
 
-from compiler_settings import CompilerSettings
-
 from routing.endpoints import build_routing_nets
 from routing.routing_grid import build_routing_grid
 
-from placement.connectivity.placer import (
-    place_netlist_connectivity
-)
+from compiler_settings import CompilerSettings
 
-from physical.io_labels import add_io_labels
 
 def route_circuit(
     placed,
@@ -247,6 +247,7 @@ def route_circuit(
         external_endpoints
     )
 
+
 def compile_circuit(
     input_file,
     top_module,
@@ -259,7 +260,11 @@ def compile_circuit(
 
     start = time.perf_counter()
 
-    print("\n[1/6] SYNTHESIS")
+    # =========================================
+    # SYNTHESIS
+    # =========================================
+
+    print("\n[1/9] SYNTHESIS")
 
     json_file = synthesize(
         input_file=input_file,
@@ -267,7 +272,11 @@ def compile_circuit(
         output_file=f"build/{top_module}.json"
     )
 
-    print("\n[2/6] NETLIST PARSING")
+    # =========================================
+    # NETLIST PARSING
+    # =========================================
+
+    print("\n[2/9] NETLIST PARSING")
 
     netlist = parse_netlist(
         json_file,
@@ -283,7 +292,11 @@ def compile_circuit(
     print(f"Cells: {len(netlist.cells)}")
     print(f"Nets:  {len(netlist.nets)}")
 
-    print("\n[3/6] TECHNOLOGY MAPPING")
+    # =========================================
+    # TECHNOLOGY MAPPING
+    # =========================================
+
+    print("\n[3/9] TECHNOLOGY MAPPING")
 
     library = CellLibrary()
 
@@ -296,20 +309,66 @@ def compile_circuit(
 
     print(f"Mapped cells: {len(mapped.cells)}")
 
-        # =========================================
+    # =========================================
     # PHYSICAL PLACEMENT
     # =========================================
 
     print("\n[4/9] PHYSICAL PLACEMENT")
 
+    placement_start = time.perf_counter()
+
+    placed = None
+
+    cache_hit = False
+    cache_saved = False
+
+    use_cache = (
+        settings.cache_placement
+        or settings.rebuild_placement
+    )
+
     if settings.placement_mode == "connectivity":
 
-        placed = place_netlist_connectivity(
-            mapped,
-            settings.connectivity
-        )
+        # =====================================
+        # ATTEMPT CACHE LOAD
+        # =====================================
+
+        if (
+            use_cache
+            and not settings.rebuild_placement
+        ):
+
+            placed = load_placement(
+                mapped,
+                settings.connectivity
+            )
+
+            cache_hit = placed is not None
+
+        elif settings.rebuild_placement:
+
+            print("\nPLACEMENT CACHE REBUILD")
+            print("Ignoring existing cached placement.")
+
+        # =====================================
+        # SOLVE PLACEMENT ON CACHE MISS
+        # =====================================
+
+        if placed is None:
+
+            placed = place_netlist_connectivity(
+                mapped,
+                settings.connectivity
+            )
 
     elif settings.placement_mode == "stage":
+
+        if use_cache:
+
+            raise ValueError(
+                "Placement caching currently "
+                "requires connectivity placement."
+            )
 
         placed = place_netlist(
             mapped,
@@ -323,6 +382,10 @@ def compile_circuit(
             f"{settings.placement_mode}"
         )
 
+    # =========================================
+    # VALIDATE PHYSICAL PLACEMENT
+    # =========================================
+
     placement_errors = validate_placement(
         placed
     )
@@ -333,7 +396,75 @@ def compile_circuit(
             "\n".join(placement_errors)
         )
 
+    # =========================================
+    # SAVE NEW PLACEMENT
+    # =========================================
+
+    if (
+        settings.placement_mode == "connectivity"
+        and use_cache
+        and not cache_hit
+    ):
+
+        try:
+
+            save_placement(
+                placed,
+                settings.connectivity
+            )
+
+            cache_saved = True
+
+        except OSError as error:
+
+            # A cache write failure should not
+            # prevent an otherwise valid compilation.
+            print(
+                f"Placement cache write failed: "
+                f"{error}"
+            )
+
+    placement_time = (
+        time.perf_counter() - placement_start
+    )
+
     print(f"Dimensions: {placed.dimensions}")
+
+    print(
+        f"Placement time: "
+        f"{placement_time:.3f}s"
+    )
+
+    # =========================================
+    # CELL ORIENTATION SUMMARY
+    # =========================================
+
+    print("\nCELL ORIENTATION SUMMARY")
+    print("=" * 50)
+
+    rotation_counts = {
+        0: 0,
+        90: 0,
+        180: 0,
+        270: 0
+    }
+
+    for instance in mapped.cells.values():
+
+        rotation = instance.rotation
+
+        rotation_counts[rotation] = (
+            rotation_counts.get(rotation, 0) + 1
+        )
+
+    for rotation, count in sorted(
+        rotation_counts.items()
+    ):
+
+        print(
+            f"{rotation:3d} degrees: "
+            f"{count} cells"
+        )
 
     # =========================================
     # PHYSICAL ASSEMBLY
@@ -370,12 +501,17 @@ def compile_circuit(
     routing_start = time.perf_counter()
 
     (
-    layout,
-    grid,
-    result,
-    errors,
-    external_endpoints
-    ) = route_circuit(placed, layout, settings)
+        layout,
+        grid,
+        result,
+        errors,
+        external_endpoints
+    ) = route_circuit(
+        placed,
+        layout,
+        settings
+    )
+
     routing_time = (
         time.perf_counter() - routing_start
     )
@@ -486,6 +622,26 @@ def compile_circuit(
 
     print(f"DRC errors: {len(errors)}")
 
+    # Placement cache statistics.
+    if not use_cache:
+
+        cache_status = "Disabled"
+
+    elif cache_hit:
+
+        cache_status = "Hit"
+
+    elif cache_saved:
+
+        cache_status = "Miss - Saved"
+
+    else:
+
+        cache_status = "Miss - Not saved"
+
+    print(f"Placement cache: {cache_status}")
+
+    print(f"Placement time: {placement_time:.3f}s")
     print(f"Routing time: {routing_time:.3f}s")
     print(f"Compilation time: {elapsed:.3f}s")
 
@@ -620,35 +776,111 @@ def main():
         default=3
     )
 
+    parser.add_argument(
+        "--rotate-cells",
+        action="store_true",
+        help=(
+            "Enable rotation-aware "
+            "standard cell placement."
+        )
+    )
+
+    parser.add_argument(
+        "--cache-placement",
+        action="store_true",
+        help=(
+            "Reuse cached physical placement "
+            "when available."
+        )
+    )
+
+    parser.add_argument(
+        "--rebuild-placement",
+        action="store_true",
+        help=(
+            "Force placement optimization and "
+            "replace the cached result."
+        )
+    )
+
     args = parser.parse_args()
 
+    # =========================================
+    # VALIDATE ARGUMENTS
+    # =========================================
+
     if args.input_clearance < 0:
-        parser.error("Input clearance cannot be negative.")
+        parser.error(
+            "Input clearance cannot be negative."
+        )
 
     if args.escape_length < 0:
-        parser.error("Escape length cannot be negative.")
+        parser.error(
+            "Escape length cannot be negative."
+        )
 
     if args.height < 3:
-        parser.error("Routing height must be at least 3.")
+        parser.error(
+            "Routing height must be at least 3."
+        )
 
     if args.io_spacing < 3:
-        parser.error("I/O spacing must be at least 3.")
+        parser.error(
+            "I/O spacing must be at least 3."
+        )
 
     if args.max_attempts < 1:
-        parser.error("Maximum attempts must be positive.")
+        parser.error(
+            "Maximum attempts must be positive."
+        )
 
     if args.iterative and args.routing_mode != "3d":
-        parser.error("Iterative routing requires 3D mode.")
+        parser.error(
+            "Iterative routing requires 3D mode."
+        )
+
+    if (
+        args.cache_placement
+        or args.rebuild_placement
+    ) and args.placement != "connectivity":
+
+        parser.error(
+            "Placement caching requires "
+            "--placement connectivity."
+        )
+
+    if (
+        args.rotate_cells
+        and args.placement != "connectivity"
+    ):
+
+        parser.error(
+            "Cell rotation requires "
+            "--placement connectivity."
+        )
+
+    # =========================================
+    # COMPILER SETTINGS
+    # =========================================
 
     settings = CompilerSettings()
+
+    settings.connectivity.rotate_cells = (
+        args.rotate_cells
+    )
 
     settings.routing_mode = args.routing_mode
     settings.routing_strategy = args.strategy
 
     settings.routing.height = args.height
 
-    settings.routing.horizontal_cost = args.horizontal_cost
-    settings.routing.vertical_cost = args.vertical_cost
+    settings.routing.horizontal_cost = (
+        args.horizontal_cost
+    )
+
+    settings.routing.vertical_cost = (
+        args.vertical_cost
+    )
 
     settings.input_clearance = args.input_clearance
     settings.io_spacing = args.io_spacing
@@ -669,8 +901,27 @@ def main():
     settings.max_attempts = args.max_attempts
 
     settings.allow_partial = args.allow_partial
-    settings.placement_mode=args.placement
-    settings.adaptive_io=args.adaptive_io
+
+    settings.placement_mode = args.placement
+
+    settings.adaptive_io = args.adaptive_io
+
+    # =========================================
+    # PLACEMENT CACHE SETTINGS
+    # =========================================
+
+    settings.cache_placement = (
+        args.cache_placement
+        or args.rebuild_placement
+    )
+
+    settings.rebuild_placement = (
+        args.rebuild_placement
+    )
+
+    # =========================================
+    # OUTPUT CONFIGURATION
+    # =========================================
 
     output_file = (
         args.output
@@ -688,7 +939,9 @@ def main():
 
     except (ValueError, RuntimeError) as error:
 
-        print(f"\nCOMPILATION FAILED: {error}")
+        print(
+            f"\nCOMPILATION FAILED: {error}"
+        )
 
         return 1
 

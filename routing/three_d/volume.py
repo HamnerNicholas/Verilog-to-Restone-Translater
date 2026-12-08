@@ -17,8 +17,31 @@ def expand_routing_volume(
             "existing physical layout."
         )
 
+    if settings.outer_margin < 0:
+
+        raise ValueError(
+            "Outer routing margin cannot be negative."
+        )
+
     layout.dimensions = (
-        width,
+        width + settings.outer_margin,
         settings.height,
         depth
+    )
+
+    print("\nROUTING VOLUME EXPANSION")
+
+    print(
+        f"Original dimensions: "
+        f"{(width, height, depth)}"
+    )
+
+    print(
+        f"Outer margin: "
+        f"{settings.outer_margin}"
+    )
+
+    print(
+        f"Expanded dimensions: "
+        f"{layout.dimensions}"
     )

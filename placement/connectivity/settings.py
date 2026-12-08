@@ -22,8 +22,8 @@ class ConnectivityPlacementSettings:
     direction_weight: int = 2
 
     # Solver configuration.
-    solver_timeout: float = 30.0
-    solver_workers: int = 1
+    solver_timeout: float = 5
+    solver_workers: int = 8
 
     seed: int = 42
 
@@ -35,6 +35,13 @@ class ConnectivityPlacementSettings:
     global_direction_weight: int = 2
     global_io_weight: int = 10
 
-    global_solver_timeout: float = 30.0
+    global_solver_timeout: float = 5
 
     cluster_resolution: float = 1.25
+
+    # Standard cell orientation.
+    rotate_cells: bool = False
+
+    allowed_rotations: tuple[int, ...] = (
+        0, 90, 180, 270
+    )

@@ -59,3 +59,8 @@ class CompilerSettings:
     connectivity: ConnectivityPlacementSettings = field(
         default_factory=ConnectivityPlacementSettings
     )
+
+    # Placement caching.
+    cache_placement: bool = False
+
+    rebuild_placement: bool = False

@@ -23,3 +23,11 @@ class Routing3DSettings:
     max_branch_candidates: int = 8
 
     heuristic_weight: float = 1.75
+
+    # Branch junction selection.
+    branch_signal_weight: float = 0
+
+    branch_escape_weight: float = 0
+
+    # Additional routing space beyond input terminals.
+    outer_margin: int = 4

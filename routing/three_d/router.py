@@ -32,6 +32,43 @@ from .materializer import (
     validate_path_geometry
 )
 
+from .geometry import neighbors_3d
+
+def get_branch_exits(
+    grid: RoutingGrid,
+    junction: Position,
+    net_id: BitID,
+    settings: Routing3DSettings
+) -> list[Position]:
+
+    exits = []
+
+    for neighbor in neighbors_3d(junction):
+
+        if not can_place_branch_wire_3d(
+            grid,
+            neighbor,
+            net_id,
+            junction,
+            settings
+        ):
+            continue
+
+        if not can_route_branch_transition(
+            grid,
+            junction,
+            neighbor,
+            net_id,
+            junction,
+            settings,
+            position_validated=True
+        ):
+            continue
+
+        exits.append(neighbor)
+
+    return exits
+
 def find_branch_path_3d(
     grid: RoutingGrid,
     routed_net: RoutedNet,
@@ -42,20 +79,113 @@ def find_branch_path_3d(
     if settings is None:
         settings = Routing3DSettings()
 
-    candidates = sorted(
-        (
-            wire
-            for wire in routed_net.wires.values()
-            if not wire.is_repeater
-            and wire.signal_strength > 1
-        ),
-        key=lambda wire: (
-            heuristic_3d(
-                wire.position,
-                goal,
-                settings
-            ),
-            -wire.signal_strength
+    net_id = routed_net.net_id
+
+    if routed_net.net_id == 17:
+
+        print("\nNET 17 OBSTRUCTION ANALYSIS")
+
+        for z in range(14, 19):
+
+            for y in range(0, 3):
+
+                debug_grid_position(
+                    grid,
+                    (22, y, z)
+                )
+
+    # =========================================
+    # BRANCH CANDIDATE GENERATION
+    # =========================================
+
+    candidates = []
+
+    diagnostics = {
+        "total_wires": len(routed_net.wires),
+        "eligible_wires": 0,
+        "trapped_junctions": 0,
+        "accessible_junctions": 0,
+        "candidates": 0,
+        "no_path": 0,
+        "junction_contact": 0,
+        "geometry_failure": 0,
+        "signal_failure": 0,
+        "valid_paths": 0
+    }
+
+    for wire in routed_net.wires.values():
+
+        # Repeaters cannot serve as junctions.
+        if wire.is_repeater:
+            continue
+
+        if wire.signal_strength <= 1:
+            continue
+
+        diagnostics["eligible_wires"] += 1
+
+        junction = wire.position
+
+        # Check immediate junction accessibility.
+        exits = get_branch_exits(
+            grid,
+            junction,
+            net_id,
+            settings
+        )
+
+        if not exits:
+
+            diagnostics["trapped_junctions"] += 1
+
+            continue
+
+        diagnostics["accessible_junctions"] += 1
+
+        # Estimated distance to destination.
+        distance = heuristic_3d(
+            junction,
+            goal,
+            settings
+        )
+
+        # Prefer junctions with more remaining
+        # redstone signal strength.
+        signal_penalty = (
+            15 - wire.signal_strength
+        )
+
+        # Prefer junctions with multiple legal
+        # outgoing transitions.
+        escape_bonus = len(exits)
+
+        score = (
+            distance
+
+            + settings.branch_signal_weight
+            * signal_penalty
+
+            - settings.branch_escape_weight
+            * escape_bonus
+        )
+
+        candidates.append(
+            (
+                score,
+                distance,
+                wire
+            )
+        )
+
+    # =========================================
+    # RANK ACCESSIBLE JUNCTIONS
+    # =========================================
+
+    candidates.sort(
+        key=lambda candidate: (
+            candidate[0],
+            candidate[1],
+            -candidate[2].signal_strength
         )
     )
 
@@ -63,44 +193,62 @@ def find_branch_path_3d(
         :settings.max_branch_candidates
     ]
 
+    diagnostics["candidates"] = len(
+        candidates
+    )
+
     best = None
+
     best_cost = float("inf")
 
-    diagnostics = {
-        "candidates": len(candidates),
-        "no_path": 0,
-        "junction_contact": 0,
-        "signal_failure": 0,
-        "valid_paths": 0
-    }
+    # =========================================
+    # SEARCH CANDIDATE JUNCTIONS
+    # =========================================
 
-    for wire in candidates:
+    for score, distance, wire in candidates:
 
         junction = wire.position
+
+        print(
+            f"Junction {junction}: "
+            f"score={score:.2f}, "
+            f"distance={distance}, "
+            f"signal={wire.signal_strength}"
+        )
+
+        if net_id == 17:
+
+            debug_goal_access(
+                grid,
+                goal,
+                junction,
+                net_id,
+                settings
+            )
 
         path = find_path_3d(
             grid,
             junction,
             goal,
-            routed_net.net_id,
+            net_id,
             settings,
 
             position_check=lambda position: (
                 can_place_branch_wire_3d(
                     grid,
                     position,
-                    routed_net.net_id,
+                    net_id,
                     junction,
                     settings
                 )
             ),
 
-            transition_check = lambda current, following: (
+            transition_check=lambda current, following: (
                 can_route_branch_transition(
                     grid,
                     current,
                     following,
-                    routed_net.net_id,
+                    net_id,
                     junction,
                     settings,
                     position_validated=True
@@ -112,21 +260,30 @@ def find_branch_path_3d(
 
             diagnostics["no_path"] += 1
 
-            print(f"{junction}: A* failed")
+            print(f"  A* failed")
 
             continue
 
         print(
-            f"{junction}: A* found "
+            f"  A* found "
             f"{len(path)} positions"
         )
 
-        # Reject unintended connections
-        # back to the original junction.
+        # =====================================
+        # VALIDATE JUNCTION CONTACT
+        # =====================================
+
+        junction_neighbors = set(
+            electrical_neighbors(junction)
+        )
+
         conflicts = [
+
             position
+
             for position in path[2:]
-            if position in electrical_neighbors(junction)
+
+            if position in junction_neighbors
         ]
 
         if conflicts:
@@ -140,16 +297,36 @@ def find_branch_path_3d(
 
             continue
 
+        # =====================================
+        # VALIDATE PATH GEOMETRY
+        # =====================================
+
         try:
 
             validate_path_geometry(
                 grid,
                 path,
-                routed_net.net_id,
+                net_id,
                 settings,
                 reuse_junction=True
             )
-            
+
+        except ValueError as error:
+
+            diagnostics["geometry_failure"] += 1
+
+            print(
+                f"  Geometry rejected: {error}"
+            )
+
+            continue
+
+        # =====================================
+        # PLAN SIGNAL REGENERATION
+        # =====================================
+
+        try:
+
             repeaters = plan_repeaters(
                 path,
                 initial_strength=wire.signal_strength,
@@ -160,18 +337,35 @@ def find_branch_path_3d(
 
             diagnostics["signal_failure"] += 1
 
-            print(f"  Rejected: {error}")
+            print(
+                f"  Signal rejected: {error}"
+            )
 
             continue
 
         diagnostics["valid_paths"] += 1
 
+        # =====================================
+        # CALCULATE ACTUAL ROUTE COST
+        # =====================================
+
         cost = sum(
+
             movement_cost(a, b, settings)
-            for a, b in zip(path, path[1:])
+
+            for a, b in zip(
+                path,
+                path[1:]
+            )
         )
 
         cost += 3 * len(repeaters)
+
+        print(
+            f"  Valid branch: "
+            f"cost={cost}, "
+            f"repeaters={len(repeaters)}"
+        )
 
         if cost < best_cost:
 
@@ -183,9 +377,14 @@ def find_branch_path_3d(
                 wire.signal_strength
             )
 
+    # =========================================
+    # DIAGNOSTIC SUMMARY
+    # =========================================
+
     print("\nBRANCH SEARCH DIAGNOSTICS")
 
     for name, value in diagnostics.items():
+
         print(f"  {name}: {value}")
 
     return best
@@ -319,3 +518,97 @@ def route_net_3d(
     )
 
     return routed
+
+def debug_goal_access(
+    grid: RoutingGrid,
+    goal: Position,
+    junction: Position,
+    net_id: BitID,
+    settings: Routing3DSettings
+):
+
+    print("\nGOAL ACCESS DIAGNOSTICS")
+    print(f"Net: {net_id}")
+    print(f"Goal: {goal}")
+    print(f"Junction: {junction}")
+
+    valid_predecessors = []
+
+    for neighbor in neighbors_3d(goal):
+
+        position_valid = can_place_branch_wire_3d(
+            grid,
+            neighbor,
+            net_id,
+            junction,
+            settings
+        )
+
+        transition_valid = False
+
+        if position_valid:
+
+            transition_valid = (
+                can_route_branch_transition(
+                    grid,
+                    neighbor,
+                    goal,
+                    net_id,
+                    junction,
+                    settings
+                )
+            )
+
+        print(
+            f"  {neighbor}: "
+            f"position={position_valid}, "
+            f"transition={transition_valid}"
+        )
+
+        if position_valid and transition_valid:
+
+            valid_predecessors.append(neighbor)
+
+    print(
+        f"Legal predecessors: "
+        f"{len(valid_predecessors)}"
+    )
+
+    return valid_predecessors
+
+def debug_grid_position(
+    grid: RoutingGrid,
+    position: Position
+):
+
+    print(f"\nPosition: {position}")
+
+    print(f"  In bounds: {grid.in_bounds(position)}")
+
+    print(f"  Occupied: {position in grid.occupied}")
+
+    print(f"  Reserved: {position in grid.reserved}")
+
+    print(f"  Keepout: {position in grid.keepout}")
+
+    print(f"  Routed: {grid.routed.get(position)}")
+
+    print(
+        f"  Route support: "
+        f"{grid.route_supports.get(position)}"
+    )
+
+    print(
+        f"  Reserved air: "
+        f"{position in grid.reserved_air}"
+    )
+
+    print(
+        f"  Pin access: "
+        f"{grid.pin_access.get(position)}"
+    )
+
+    print(
+        f"  Escape owner: "
+        f"{grid.escape_channels.get(position)}"
+    )

@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from math import ceil, sqrt
 
 from ortools.sat.python import cp_model
@@ -18,6 +18,11 @@ from placement.dependency_graph import (
 
 from placement.placer import validate_placement
 
+from cells.rotation import (
+    rotate_cell,
+    VALID_ROTATIONS
+)
+
 @dataclass
 class GlobalPlacement:
 
@@ -32,6 +37,10 @@ class GlobalPlacement:
     objective: float
 
     solver_status: str
+
+    cell_rotations: dict[str, int] = field(
+        default_factory=dict
+    )
 
 
 def place_clusters(
@@ -85,6 +94,44 @@ def place_clusters(
         raise ValueError(
             "Incomplete local placement."
         )
+
+    # =========================================
+    # RESOLVE LOCAL CELL ORIENTATIONS
+    # =========================================
+
+    rotated_cells = {}
+    cell_rotations = {}
+
+    for cluster_id, placement in local_placements.items():
+
+        for name in placement.origins:
+
+            instance = mapped.cells[name]
+
+            rotation = placement.rotations.get(
+                name,
+                0
+            )
+
+            if rotation not in VALID_ROTATIONS:
+
+                raise ValueError(
+                    f"Invalid rotation for {name}: "
+                    f"{rotation}"
+                )
+
+            original = instance.original_cell
+
+            if original is None:
+
+                original = instance.physical_cell
+
+            rotated_cells[name] = rotate_cell(
+                original,
+                rotation
+            )
+
+            cell_rotations[name] = rotation
 
     side = ceil(sqrt(padded_area)) * 2
 
@@ -222,7 +269,9 @@ def place_clusters(
 
     def pin_coordinates(pin):
 
-        cluster_id = cluster_lookup[pin.owner]
+        cluster_id = cluster_lookup[
+            pin.owner
+        ]
 
         placement = local_placements[
             cluster_id
@@ -232,11 +281,15 @@ def place_clusters(
             pin.owner
         ]
 
-        instance = mapped.cells[pin.owner]
+        # Use the orientation selected by
+        # the local placement solver.
+        physical_cell = rotated_cells[
+            pin.owner
+        ]
 
-        physical_pin = (
-            instance.physical_cell.pins[pin.port]
-        )
+        physical_pin = physical_cell.pins[
+            pin.port
+        ]
 
         px, _, pz = physical_pin.position
 
@@ -245,8 +298,16 @@ def place_clusters(
         ]
 
         return (
-            x_vars[cluster_id] + lx + px + ox,
-            z_vars[cluster_id] + lz + pz + oz
+
+            x_vars[cluster_id]
+            + lx
+            + px
+            + ox,
+
+            z_vars[cluster_id]
+            + lz
+            + pz
+            + oz
         )
 
     # =========================================
@@ -476,9 +537,12 @@ def place_clusters(
             )
 
     return GlobalPlacement(
+
         cluster_origins=cluster_origins,
 
         cell_origins=cell_origins,
+
+        cell_rotations=cell_rotations,
 
         dimensions=(
             solver.value(width) + 2 * margin,
@@ -508,9 +572,37 @@ def finalize_placement(
             "incorrect cell membership."
         )
 
+    if result.cell_rotations:
+
+        if set(result.cell_rotations) != set(mapped.cells):
+
+            raise ValueError(
+                "Global placement contains "
+                "incorrect rotation membership."
+            )
+
+    # =========================================
+    # APPLY FINAL CELL PLACEMENT
+    # =========================================
+
     for name, origin in result.cell_origins.items():
 
-        mapped.cells[name].origin = origin
+        instance = mapped.cells[name]
+
+        rotation = result.cell_rotations.get(
+            name,
+            0
+        )
+
+        # Always rotate from the original
+        # standard cell definition.
+        instance.set_rotation(rotation)
+
+        instance.origin = origin
+
+    # =========================================
+    # BUILD LOGICAL STAGES
+    # =========================================
 
     graph = build_dependency_graph(mapped)
 
@@ -522,6 +614,10 @@ def finalize_placement(
         dimensions=result.dimensions
     )
 
+    # =========================================
+    # VALIDATE PHYSICAL PLACEMENT
+    # =========================================
+
     errors = validate_placement(placed)
 
     if errors:
@@ -530,4 +626,53 @@ def finalize_placement(
             "\n".join(errors)
         )
 
+    print("\nCELL ORIENTATIONS")
+    print("=" * 50)
+
+    for name, instance in mapped.cells.items():
+
+        print(
+            f"{instance.physical_cell.name}: "
+            f"rotation={instance.rotation}, "
+            f"origin={instance.origin}"
+        )
+
     return placed
+
+def print_rotation_summary(
+    result: GlobalPlacement
+):
+
+    counts = {
+        rotation: 0
+        for rotation in VALID_ROTATIONS
+    }
+
+    for rotation in result.cell_rotations.values():
+
+        counts[rotation] += 1
+
+    total = sum(counts.values())
+
+    print("\nCELL ROTATION SUMMARY")
+    print("=" * 50)
+
+    for rotation, count in counts.items():
+
+        percentage = (
+            100 * count / total
+            if total else 0
+        )
+
+        print(
+            f"{rotation:3d} degrees: "
+            f"{count:3d} cells "
+            f"({percentage:.1f}%)"
+        )
+
+    print(f"Total cells: {total}")
+
+    print(
+        f"Rotated cells: "
+        f"{total - counts[0]}"
+    )

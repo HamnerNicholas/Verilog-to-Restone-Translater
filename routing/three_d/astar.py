@@ -117,11 +117,22 @@ def find_path_3d(
         maxsize=None
     )(position_check)
 
-    # Validate endpoints.
     if not position_check(start):
+
+        print(
+            f"[A*] Net {net_id}: "
+            f"Blocked start {start}"
+        )
+
         return None
 
     if not position_check(goal):
+
+        print(
+            f"[A*] Net {net_id}: "
+            f"Blocked goal {goal}"
+        )
+
         return None
 
     queue = []
@@ -147,6 +158,19 @@ def find_path_3d(
     expanded = 0
     infinity = float("inf")
 
+    rejected_cost = 0
+    rejected_position = 0
+    rejected_transition = 0
+    rejected_geometry = 0
+
+    closest_position = start
+
+    closest_distance = heuristic_3d(
+        start,
+        goal,
+        settings
+    )
+
     while queue:
 
         _, _, current_cost, current = (
@@ -159,13 +183,35 @@ def find_path_3d(
 
         expanded += 1
 
+        distance = heuristic_3d(
+            current,
+            goal,
+            settings
+        )
+
+        if distance < closest_distance:
+
+            closest_distance = distance
+
+            closest_position = current
+
         if expanded > settings.max_search_expansions:
 
-            print(
-                f"A* search budget exceeded: "
-                f"Net {net_id}, "
-                f"{start} -> {goal}"
-            )
+            print(f"\n[A* FAILURE] Net {net_id}")
+
+            print(f"  Start: {start}")
+            print(f"  Goal: {goal}")
+
+            print("  Reason: Search budget exceeded")
+
+            print(f"  Expanded nodes: {expanded}")
+            print(f"  Closest position: {closest_position}")
+            print(f"  Remaining heuristic: {closest_distance}")
+
+            print(f"  Cost rejections: {rejected_cost}")
+            print(f"  Position rejections: {rejected_position}")
+            print(f"  Transition rejections: {rejected_transition}")
+            print(f"  Geometry rejections: {rejected_geometry}")
 
             return None
 
@@ -216,20 +262,26 @@ def find_path_3d(
                 neighbor,
                 infinity
             ):
+
+                rejected_cost += 1
+
                 continue
 
-            # Cached position legality.
             if not position_check(neighbor):
+
+                rejected_position += 1
+
                 continue
 
-            # Validate transition geometry.
             if not transition_check(
                 current,
                 neighbor
             ):
+
+                rejected_transition += 1
+
                 continue
 
-            # Validate tentative path geometry.
             if check_path_geometry:
 
                 if not can_extend_path(
@@ -237,8 +289,10 @@ def find_path_3d(
                     neighbor,
                     geometry
                 ):
-                    continue
 
+                    rejected_geometry += 1
+
+                    continue
             # Register the improved path.
             came_from[neighbor] = current
 
@@ -263,5 +317,21 @@ def find_path_3d(
                     neighbor
                 )
             )
+
+    print(f"\n[A* FAILURE] Net {net_id}")
+
+    print(f"  Start: {start}")
+    print(f"  Goal: {goal}")
+
+    print("  Reason: Queue exhausted")
+
+    print(f"  Expanded nodes: {expanded}")
+    print(f"  Closest position: {closest_position}")
+    print(f"  Remaining heuristic: {closest_distance}")
+
+    print(f"  Cost rejections: {rejected_cost}")
+    print(f"  Position rejections: {rejected_position}")
+    print(f"  Transition rejections: {rejected_transition}")
+    print(f"  Geometry rejections: {rejected_geometry}")
 
     return None
